@@ -1,0 +1,328 @@
+/**
+ * 界面外壳
+ *
+ * 导航、侧边栏、搜索、首页。重点是在手机上把触控目标做到 44px、
+ * 正文左右留出足够的边距，并把首页做成能直接点进章节的列表。
+ */
+
+/* ---------- 基础 ---------- */
+html {
+  scroll-behavior: smooth;
+  /* 中文正文在 iOS 上横屏时不要自动放大字号 */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--app-font-sans);
+  font-size: var(--app-fs-body);
+  line-height: var(--app-lh-body);
+  color: var(--app-text-1);
+  background: var(--app-bg);
+  /* 刘海屏、圆角屏的安全区 */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* 触控目标最小 44×44，指针设备上不必强行撑大 */
+@media (pointer: coarse) {
+  .VPNavBarMenuLink,
+  .VPSidebarItem .link,
+  .VPLocalNav,
+  .DocSearch-Button,
+  .VPSwitchAppearance {
+    min-height: 44px;
+  }
+}
+
+/* 键盘焦点可见：默认主题只在部分组件上有，这里补全 */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--app-brand-1);
+  outline-offset: 2px;
+  border-radius: var(--app-radius-sm);
+}
+
+/* ---------- 导航栏 ---------- */
+.VPNav .VPNavBar {
+  background: color-mix(in srgb, var(--app-bg) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--app-divider);
+}
+
+.VPNavBarTitle .title {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.VPNavBarMenuLink {
+  font-weight: 500;
+}
+
+/* 移动端导航标题略放大，避免手机上一行放不下却挤成小字 */
+@media (max-width: 767px) {
+  .VPNavBarTitle .title {
+    font-size: 16px;
+  }
+
+  /* .VPNavBar .content 的 min-width:auto 让它无法收缩，
+     320px 窄屏上会把汉堡按钮挤出视口（默认主题同样有此问题）。
+     允许收缩后，导航条不再产生横向溢出。 */
+  .VPNavBar .content {
+    min-width: 0;
+  }
+
+  .VPNavBar .content-body {
+    min-width: 0;
+  }
+
+  /* 极窄屏时给标题留出空间，超长标题省略 */
+  .VPNavBarTitle .title {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- 侧边栏 ---------- */
+.VPSidebar {
+  background: var(--app-bg);
+  border-right: 1px solid var(--app-divider);
+}
+
+.VPSidebarItem .text {
+  font-size: var(--app-fs-small);
+  line-height: 1.55;
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  font-weight: 650;
+}
+
+.VPSidebarItem.is-active > .item .link > .text {
+  color: var(--app-brand-1);
+  font-weight: 600;
+}
+
+/* 手机上侧边栏条目之间留足间距，避免误触 */
+@media (max-width: 767px) {
+  .VPSidebarItem .item {
+    padding-top: var(--app-space-2);
+    padding-bottom: var(--app-space-2);
+  }
+
+  .VPSidebarItem .text {
+    font-size: 15px;
+  }
+
+  /* 条目本身撑到 44px，满足触控目标下限 */
+  .VPSidebarItem .link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .VPSidebarItem.level-0 .item {
+    padding-top: var(--app-space-3);
+  }
+}
+
+/* ---------- 本地导航（手机上的"本页目录"条） ---------- */
+.VPLocalNav {
+  border-bottom: 1px solid var(--app-divider);
+  background: var(--app-bg);
+}
+
+.VPLocalNav .menu,
+.VPLocalNav .VPLocalNavOutlineDropdown button {
+  font-size: var(--app-fs-small);
+}
+
+/* 「本页目录」是手机上唯一的页内导航入口，撑到 44px 才好点 */
+@media (max-width: 767px) {
+  .VPLocalNavOutlineDropdown {
+    padding: var(--app-space-2) var(--app-gutter);
+  }
+
+  .VPLocalNavOutlineDropdown button {
+    min-height: 44px;
+    width: 100%;
+    justify-content: flex-start;
+    font-size: 15px;
+  }
+
+  .VPLocalNav .menu {
+    padding: var(--app-space-2) var(--app-gutter);
+  }
+
+  .VPLocalNav .menu .VPLink {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* ---------- 搜索 ---------- */
+.DocSearch-Button {
+  border-radius: var(--app-radius);
+  background: var(--app-bg-soft);
+  border: 1px solid var(--app-border);
+}
+
+.DocSearch-Button:hover {
+  background: var(--app-bg-alt);
+}
+
+/* ---------- 首页 ---------- */
+.VPHome {
+  padding-bottom: var(--app-space-7);
+}
+
+.VPHero {
+  padding-top: var(--app-space-6) !important;
+}
+
+.VPHero .name,
+.VPHero .text {
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* 手机上的主标题不要过大，避免一行只剩三四个字 */
+.VPHero .text {
+  font-size: 30px !important;
+}
+
+.VPHero .tagline {
+  font-size: var(--app-fs-small);
+  line-height: 1.7;
+  color: var(--app-text-2);
+}
+
+@media (min-width: 768px) {
+  .VPHero .text {
+    font-size: 44px !important;
+  }
+
+  .VPHero .tagline {
+    font-size: 16px;
+  }
+}
+
+/* 首页按钮：手机上纵向排列、撑满宽度，方便拇指点击 */
+.VPHero .actions {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+@media (min-width: 640px) {
+  .VPHero .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+.VPHero .actions .VPButton {
+  width: 100%;
+  justify-content: center;
+  border-radius: var(--app-radius);
+  font-weight: 550;
+  padding: var(--app-space-3) var(--app-space-5);
+}
+
+@media (min-width: 640px) {
+  .VPHero .actions .VPButton {
+    width: auto;
+  }
+}
+
+/* 首页特性卡片 */
+.VPFeatures .items {
+  gap: var(--app-space-3);
+}
+
+.VPFeature {
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-bg-elv);
+  padding: var(--app-space-4);
+  transition: border-color var(--app-dur) var(--app-ease),
+    box-shadow var(--app-dur) var(--app-ease);
+}
+
+@media (hover: hover) {
+  .VPFeature:hover {
+    border-color: var(--app-brand-1);
+    box-shadow: var(--app-shadow-2);
+  }
+}
+
+.VPFeature .title {
+  font-size: var(--app-fs-h4);
+  font-weight: 650;
+}
+
+.VPFeature .details {
+  font-size: var(--app-fs-small);
+  line-height: 1.7;
+  color: var(--app-text-2);
+}
+
+/* ---------- 页面容器留白 ---------- */
+/* 默认主题有三层内边距叠加：.VPDoc 24px + .content 32px。
+   390px 宽的屏上会把正文压到 306px，一行只剩十七八个字。
+   移动端只保留 .content 一层，正文回到 ~354px。 */
+@media (max-width: 767px) {
+  /* 默认主题的 .VPDoc 带 [data-v-xxx] 作用域属性，优先级高于单个类选择器，
+     这里用重复类名把优先级提到同级，靠后加载取胜 */
+  .VPDoc.VPDoc {
+    padding: 0 0 var(--app-space-6);
+  }
+
+  .VPDoc .content {
+    padding: 0 var(--app-gutter) var(--app-space-6);
+  }
+
+  .VPDoc .container {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+/* ---------- 目录（右侧大纲） ---------- */
+.VPDocAsideOutline .outline-title {
+  font-size: var(--app-fs-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--app-text-2);
+}
+
+.VPDocAsideOutline .outline-link {
+  font-size: var(--app-fs-small);
+  line-height: 1.6;
+}
+
+/* ---------- 页脚 ---------- */
+.VPFooter {
+  border-top: 1px solid var(--app-divider);
+  font-size: var(--app-fs-small);
+  color: var(--app-text-3);
+}
+
+/* ---------- 减少动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

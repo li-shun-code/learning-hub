@@ -1,0 +1,256 @@
+/**
+ * 正文排版
+ *
+ * 这一层解决的是"手机上读长文"的具体问题：
+ * 字号、行高、行宽、段间距、标题节奏、表格与图片的溢出。
+ * 只作用于 .vp-doc（正文区），不碰导航和侧边栏。
+ */
+
+/* ---------- 正文容器 ---------- */
+.vp-doc {
+  font-size: var(--app-fs-body);
+  line-height: var(--app-lh-body);
+  color: var(--app-text-1);
+  /* 中文正文两端对齐会在长段落里拉出难看的字距，保持左对齐 */
+  text-align: left;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* 行宽：宽屏时限制到易读区间，避免一行太长导致回行时丢失位置 */
+@media (min-width: 768px) {
+  .VPDoc .content-container {
+    max-width: var(--app-measure);
+  }
+}
+
+/* ---------- 段落与间距 ---------- */
+.vp-doc p {
+  margin: var(--app-space-4) 0;
+  line-height: var(--app-lh-body);
+}
+
+/* 中文长文的段间距略大于行距，视觉上才分得开段 */
+.vp-doc p + p {
+  margin-top: var(--app-space-5);
+}
+
+.vp-doc li {
+  line-height: var(--app-lh-body);
+}
+
+.vp-doc li + li {
+  margin-top: var(--app-space-2);
+}
+
+/* ---------- 标题 ---------- */
+.vp-doc h1 {
+  font-size: var(--app-fs-h1);
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--app-space-5);
+}
+
+.vp-doc h2 {
+  font-size: var(--app-fs-h2);
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  margin: var(--app-space-7) 0 var(--app-space-4);
+  padding-top: var(--app-space-4);
+  border-top: 1px solid var(--app-divider);
+}
+
+.vp-doc h3 {
+  font-size: var(--app-fs-h3);
+  line-height: 1.5;
+  font-weight: 600;
+  margin: var(--app-space-6) 0 var(--app-space-3);
+}
+
+.vp-doc h4 {
+  font-size: var(--app-fs-h4);
+  line-height: 1.55;
+  font-weight: 600;
+  margin: var(--app-space-5) 0 var(--app-space-2);
+}
+
+/* 首屏标题不画分隔线 */
+.vp-doc h1 + h2,
+.vp-doc > h2:first-child {
+  margin-top: var(--app-space-5);
+  padding-top: 0;
+  border-top: none;
+}
+
+/* ---------- 引用 ---------- */
+.vp-doc blockquote {
+  margin: var(--app-space-5) 0;
+  padding: var(--app-space-3) var(--app-space-4);
+  border-left: 3px solid var(--app-brand-1);
+  border-radius: 0 var(--app-radius-sm) var(--app-radius-sm) 0;
+  background: var(--app-bg-soft);
+  color: var(--app-text-1);
+}
+
+.vp-doc blockquote > p {
+  margin: var(--app-space-2) 0;
+  font-size: inherit;
+}
+
+/* 逻辑学里大量"前提 / 结论"竖排引用，连续引用块之间收紧一些 */
+.vp-doc blockquote + blockquote {
+  margin-top: calc(var(--app-space-3) * -1);
+}
+
+/* ---------- 表格 ---------- */
+/* 手机上表格是最容易撑破布局的元素，用外层滚动兜底 */
+.vp-doc .table-wrapper,
+.vp-doc div[class*='language-'] {
+  overflow-x: auto;
+}
+
+.vp-doc table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+  font-size: var(--app-fs-small);
+  line-height: 1.6;
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--app-divider);
+  text-align: left;
+}
+
+.vp-doc th {
+  background: var(--app-bg-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- 图片 ---------- */
+.vp-doc img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--app-radius-sm);
+}
+
+/* 书里的插图大多居中带固定 width 属性，小屏时允许缩到容器宽度 */
+.vp-doc p[align='center'] {
+  text-align: center;
+  margin: var(--app-space-5) 0;
+}
+
+.vp-doc p[align='center'] img {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* ---------- 行内代码与代码块 ---------- */
+.vp-doc :not(pre) > code {
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-bg-alt);
+  color: var(--app-text-1);
+}
+
+.vp-doc div[class*='language-'] {
+  margin: var(--app-space-5) 0;
+  border-radius: var(--app-radius);
+}
+
+.vp-doc div[class*='language-'] code {
+  font-size: var(--app-fs-code);
+  line-height: 1.7;
+}
+
+/* ---------- 提示块 ---------- */
+.vp-doc .custom-block {
+  padding: var(--app-space-3) var(--app-space-4);
+  border-radius: var(--app-radius);
+  border: 1px solid var(--app-border);
+  font-size: var(--app-fs-body);
+  line-height: var(--app-lh-body);
+}
+
+.vp-doc .custom-block .custom-block-title {
+  font-weight: 600;
+  font-size: var(--app-fs-small);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  margin-bottom: var(--app-space-2);
+}
+
+.vp-doc .custom-block p {
+  margin: var(--app-space-2) 0;
+}
+
+/* ---------- 脚注 ---------- */
+.vp-doc sup a {
+  text-decoration: none;
+  font-size: 0.75em;
+  padding: 0 0.1em;
+}
+
+/* 各章末尾的注释列表：编号与正文分开，方便对照 */
+.vp-doc h2#注释 + ol {
+  font-size: var(--app-fs-small);
+  line-height: 1.7;
+  color: var(--app-text-2);
+}
+
+.vp-doc h2#注释 + ol > li {
+  margin-bottom: var(--app-space-3);
+}
+
+/* ---------- 链接 ---------- */
+.vp-doc a {
+  color: var(--app-brand-1);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--app-dur) var(--app-ease);
+}
+
+.vp-doc a:hover {
+  border-bottom-color: currentColor;
+}
+
+/* 正文里的外链在手机上没有 hover，用下划线保证可辨识 */
+@media (hover: none) {
+  .vp-doc a {
+    border-bottom-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+}
+
+/* ---------- 分隔线 ---------- */
+.vp-doc hr {
+  margin: var(--app-space-7) 0;
+  border: none;
+  border-top: 1px solid var(--app-divider);
+}
+
+/* ---------- 上下篇 ---------- */
+.vp-doc .VPDocFooter,
+.VPDocFooter {
+  margin-top: var(--app-space-7);
+}
+
+@media (max-width: 767px) {
+  .VPDocFooter .pager {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--app-space-3);
+  }
+
+  .VPDocFooter .pager-link {
+    width: 100%;
+  }
+}

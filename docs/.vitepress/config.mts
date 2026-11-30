@@ -47,15 +47,17 @@ export default withMermaid(defineConfig({
   base: '/learning-hub/',
 
   head: [
-    ['meta', { name: 'theme-color', content: '#1e66f5' }],
+    ['meta', { name: 'theme-color', content: '#fbfaf8', media: '(prefers-color-scheme: light)' }],
+    ['meta', { name: 'theme-color', content: '#16181c', media: '(prefers-color-scheme: dark)' }],
     ['meta', { name: 'og:type', content: 'website' }],
+    ['meta', { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }],
   ],
 
-  // 代码高亮使用 Catppuccin 配色，与主题一致
+  // 代码高亮用内置配色，底色由主题样式接管
   markdown: {
     theme: {
-      light: 'catppuccin-latte',
-      dark: 'catppuccin-mocha',
+      light: 'github-light',
+      dark: 'github-dark',
     },
   },
 

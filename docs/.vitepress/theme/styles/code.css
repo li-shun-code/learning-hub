@@ -1,0 +1,52 @@
+/**
+ * 代码高亮配色
+ *
+ * 原来用 Catppuccin 提供的 Shiki 主题，换掉包之后改用内置的
+ * github-light / github-dark，再用变量把底色拉回本站的中性色。
+ * 这样既保留完整的语法着色，又不依赖第三方主题包。
+ */
+
+:root {
+  --app-code-bg: var(--app-bg-soft);
+  --app-code-inline-bg: var(--app-bg-alt);
+}
+
+.dark {
+  --app-code-bg: #1a1d23;
+  --app-code-inline-bg: #22262d;
+}
+
+.vp-doc div[class*='language-'] {
+  background: var(--app-code-bg);
+  border: 1px solid var(--app-divider);
+}
+
+.vp-doc div[class*='language-'] > button.copy {
+  border: 1px solid var(--app-border);
+  background-color: var(--app-bg-elv);
+}
+
+.vp-doc div[class*='language-'] > span.lang {
+  color: var(--app-text-3);
+  font-size: var(--app-fs-tiny);
+  letter-spacing: 0.02em;
+}
+
+/* 行内代码 */
+.vp-doc :not(pre) > code {
+  background: var(--app-code-inline-bg);
+}
+
+/* 代码块内的行号与高亮行 */
+.vp-doc .line-highlighted {
+  background: var(--app-brand-soft);
+  margin: 0 -24px;
+  padding: 0 24px;
+}
+
+/* 手机上代码块字号略小一点，尽量少横向滚动 */
+@media (max-width: 767px) {
+  .vp-doc div[class*='language-'] code {
+    font-size: 13px;
+  }
+}
