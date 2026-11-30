@@ -28,6 +28,14 @@ const NETWORK_TITLES: string[] = Array.from({ length: 12 }, (_, i) => {
   return firstLine.replace(/^#\s*/, '').trim() || `第 ${i + 1} 课`
 })
 
+const LOGIC_TITLES: string[] = Array.from({ length: 21 }, (_, i) => {
+  const num = String(i + 1).padStart(2, '0')
+  const file = path.resolve(process.cwd(), `docs/logic/chapters/${num}.md`)
+  if (!fs.existsSync(file)) return `第 ${i + 1} 篇`
+  const firstLine = fs.readFileSync(file, 'utf8').split('\n')[0]
+  return firstLine.replace(/^#\s*/, '').trim() || `第 ${i + 1} 篇`
+})
+
 // 站点共享配置
 // https://vitepress.dev/reference/site-config
 export default withMermaid(defineConfig({
@@ -61,6 +69,7 @@ export default withMermaid(defineConfig({
       { text: '图解数据结构与算法', link: '/dsa/' },
       { text: 'Claude Code 实战', link: '/harness/' },
       { text: '计算机网络', link: '/network/' },
+      { text: '逻辑学导论', link: '/logic/' },
     ],
 
     // 按路径前缀显示不同侧边栏，让每个模块有独立导航
@@ -193,6 +202,23 @@ export default withMermaid(defineConfig({
           return {
             text: HARNESS_TITLES[n - 1],
             link: `/harness/chapters/${num}`,
+            collapsed: true,
+          }
+        }),
+      ],
+      '/logic/': [
+        {
+          text: '逻辑学导论 · 第 15 版',
+          items: [
+            { text: '模块首页', link: '/logic/' },
+          ],
+        },
+        ...Array.from({ length: 21 }, (_, i) => {
+          const n = i + 1
+          const num = String(n).padStart(2, '0')
+          return {
+            text: LOGIC_TITLES[n - 1],
+            link: `/logic/chapters/${num}`,
             collapsed: true,
           }
         }),
