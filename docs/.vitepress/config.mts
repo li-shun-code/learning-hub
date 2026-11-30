@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -29,7 +30,7 @@ const NETWORK_TITLES: string[] = Array.from({ length: 12 }, (_, i) => {
 
 // 站点共享配置
 // https://vitepress.dev/reference/site-config
-export default defineConfig({
+export default withMermaid(defineConfig({
   title: '学习中心 · Learning Hub',
   description: '一个通用的学习站点：大模型应用开发、图解数据结构与算法，以及更多主题',
   lang: 'zh-CN',
@@ -93,6 +94,53 @@ export default defineConfig({
             { text: '5. FastAPI 接口开发', link: '/llm/stage1/fastapi' },
             { text: '6. 数据库与工程习惯', link: '/llm/stage1/db-and-engineering' },
             { text: '7. 阶段实战与自测', link: '/llm/stage1/project-and-checklist' },
+          ],
+        },
+        {
+          text: '阶段 2 · 大模型基础认知',
+          items: [
+            { text: '1. 大模型基础认知', link: '/llm/stage2/' },
+            { text: '2. Token 与上下文窗口', link: '/llm/stage2/token-and-context' },
+          ],
+        },
+        {
+          text: '阶段 3 · 大模型 API 开发',
+          items: [
+            { text: '1. API 开发与多轮对话', link: '/llm/stage3/' },
+            { text: '2. 流式输出与多模型接入', link: '/llm/stage3/streaming-and-multi-provider' },
+          ],
+        },
+        {
+          text: '阶段 4 · 提示词与上下文工程',
+          items: [
+            { text: '1. 提示词工程', link: '/llm/stage4/' },
+            { text: '2. 结构化输出与上下文管理', link: '/llm/stage4/structured-output' },
+          ],
+        },
+        {
+          text: '阶段 5 · RAG 检索增强',
+          items: [
+            { text: '1. RAG 整体流程', link: '/llm/stage5/' },
+            { text: '2. Embedding 与向量检索', link: '/llm/stage5/embeddings-and-retrieval' },
+          ],
+        },
+        {
+          text: '阶段 6 · Agent 智能体',
+          items: [
+            { text: '1. Agent：从聊天到行动', link: '/llm/stage6/' },
+            { text: '2. 工具调用、记忆与多智能体', link: '/llm/stage6/tools-and-memory' },
+          ],
+        },
+        {
+          text: '阶段 7 · 评测、可观测与安全',
+          items: [
+            { text: '1. 评测、可观测与安全', link: '/llm/stage7/' },
+          ],
+        },
+        {
+          text: '阶段 8 · 部署、微调与原理进阶',
+          items: [
+            { text: '1. 部署、微调与原理进阶', link: '/llm/stage8/' },
           ],
         },
       ],
@@ -174,4 +222,4 @@ export default defineConfig({
       next: '下一篇',
     },
   },
-})
+}))

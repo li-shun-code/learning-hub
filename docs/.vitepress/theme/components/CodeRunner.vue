@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount } from 'vue'
 
-// 在线代码运行器：Judge0 CE 公开实例，无需密钥，浏览器直接调用。
+// 在线代码运行器：Pyodide 在浏览器内运行 Python（WASM），无需 API、密钥、CORS 或外网沙箱。
 const props = withDefaults(defineProps<{
   code: string
   label?: string
@@ -13,9 +13,6 @@ const props = withDefaults(defineProps<{
   encoded: false,
 })
 
-const API = 'https://ce.judge0.com/submissions?base64_encoded=false&wait=true'
-const LANG_ID = 71 // Python 3.8+
-
 function decodeCode(c: string): string {
   if (!props.encoded) return c
   try {
@@ -23,6 +20,29 @@ function decodeCode(c: string): string {
     const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0))
     return new TextDecoder('utf-8').decode(bytes)
   } catch { return c }
+}
+
+const PYODIDE_JS = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js'
+let pyodide: any = null
+let loading: Promise<any> | null = null
+
+function loadPyodide(): Promise<any> {
+  if (pyodide) return Promise.resolve(pyodide)
+  if (loading) return loading
+  loading = new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = PYODIDE_JS
+    s.onload = async () => {
+      try {
+        // @ts-ignore 动态加载的全局函数
+        pyodide = await window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/' })
+        resolve(pyodide)
+      } catch (e) { reject(e) }
+    }
+    s.onerror = () => reject(new Error('加载 Pyodide 脚本失败'))
+    document.head.appendChild(s)
+  })
+  return loading
 }
 
 const source = ref(decodeCode(props.code))
@@ -34,7 +54,7 @@ const showCode = ref(true)
 
 const statusClass = computed(() => {
   if (error.value) return 'err'
-  if (status.value === 'Accepted') return 'ok'
+  if (status.value.includes('完成')) return 'ok'
   return ''
 })
 
@@ -43,28 +63,31 @@ async function run() {
   busy.value = true
   output.value = ''
   error.value = ''
-  status.value = '运行中…'
+  status.value = '正在加载 Python 运行环境…'
+
   try {
-    const res = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        language_id: LANG_ID,
-        source_code: source.value,
-        stdin: '',
-      }),
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = await res.json()
-    status.value = data.status?.description ?? '完成'
-    const parts: string[] = []
-    if (data.compile_output) parts.push(`【编译输出】\n${data.compile_output}`)
-    if (data.stderr) parts.push(`【标准错误】\n${data.stderr}`)
-    if (data.stdout) parts.push(data.stdout)
-    if (data.message) parts.push(`【信息】${data.message}`)
-    output.value = parts.join('\n\n') || '（程序没有输出）'
+    const py = await loadPyodide()
+    status.value = '运行中…'
+    // 用 StringIO 捕获 stdout/stderr，避免依赖 print 的底层实现
+    py.globals.set('__code__', source.value)
+    const result = await py.runPythonAsync(`
+import sys, io
+_buf = io.StringIO()
+_old = sys.stdout
+sys.stdout = _buf
+try:
+    exec(__code__, {'__name__': '__main__'})
+except BaseException:
+    import traceback
+    traceback.print_exc(file=_buf)
+finally:
+    sys.stdout = _old
+_buf.getvalue()
+`)
+    output.value = String(result || '').trim() || '（程序没有输出）'
+    status.value = '运行完成'
   } catch (e: any) {
-    error.value = `运行失败：${e?.message ?? e}。可能是公共实例暂时繁忙或网络受限，请稍后重试。`
+    error.value = `运行失败：${e?.message ?? e}。请检查代码，或稍后重试（首次运行需要下载 Python 运行环境）。`
     status.value = '失败'
   } finally {
     busy.value = false
@@ -77,6 +100,7 @@ function reset() {
   status.value = ''
   error.value = ''
 }
+onBeforeUnmount(() => { output.value = '' })
 </script>
 
 <template>
@@ -98,7 +122,7 @@ function reset() {
       <pre v-if="output" class="cr-output">{{ output }}</pre>
       <div v-if="error" class="cr-error">{{ error }}</div>
     </div>
-    <p class="cr-hint">点击「运行」会把代码发送到 Judge0 公共沙箱执行，仅用于教学演示，请勿输入敏感信息。</p>
+    <p class="cr-hint">点击「运行」会在你的浏览器里用 Pyodide 直接执行 Python（首次会加载运行环境），代码不会上传到任何服务器。</p>
   </div>
 </template>
 
