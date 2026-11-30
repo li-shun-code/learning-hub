@@ -16,6 +16,9 @@ hero:
       text: Claude Code 实战
       link: /harness/
     - theme: alt
+      text: 计算机网络
+      link: /network/
+    - theme: alt
       text: GitHub 仓库
       link: https://github.com/li-shun-code/learning-hub
 
@@ -29,6 +32,9 @@ features:
   - icon: ⚙️
     title: Claude Code 实战
     details: Harness 工程之道：记忆系统、Skills、子智能体、Hooks、MCP、Agent SDK 等工程化实践。全站悬浮学习助手可针对当前页面答疑。
+  - icon: 🌐
+    title: 计算机网络
+    details: 12 课实验驱动的计算机网络教程，从一次请求旅程到手写 HTTP 服务器。代码可在线运行，页面可朗读。
   - icon: 📚
     title: 持续扩展
     details: 站点按模块组织，后续可轻松加入前端、数据库、操作系统等新主题，一个仓库管理全部学习笔记。
@@ -46,6 +52,7 @@ features:
 - **[🤖 大模型应用开发](/llm/)**：九阶段学习路线，已完成阶段 0（AI 工具上手）和阶段 1（Python 与工程基础）的教程。
 - **[🧩 图解数据结构与算法](/dsa/)**：以图解为核心，覆盖数据结构、算法与复杂度分析，帮助建立直觉并落到代码。
 - **[⚙️ Claude Code 实战](/harness/)**：Harness 工程之道 12 章正文；右下角悬浮的学习助手可针对当前页面答疑。
+- **[🌐 计算机网络](/network/)**：12 课详细教程，可在线运行代码、可语音朗读，从零讲透一次网络请求的完整旅程。
 
 ## 为什么这样组织？
 
