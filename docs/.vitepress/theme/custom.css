@@ -94,3 +94,39 @@
 .vis-node.done { background: var(--vis-ok); border-color: var(--vis-ok); color: #fff; }
 .vis-arrow { color: var(--vis-muted); margin: 0 2px; }
 .vis-line { font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+
+/* 移动端字号优化：正文与常见小字提升到易读尺寸 */
+@media (max-width: 767px) {
+  :root {
+    --vp-code-font-size: 0.95em;
+    --vp-custom-block-font-size: 16px;
+    --vp-custom-block-code-font-size: 15px;
+  }
+
+  .vp-doc p,
+  .vp-doc li,
+  .vp-doc summary,
+  .vp-doc blockquote > p {
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  .vp-doc th,
+  .vp-doc td {
+    font-size: 15px;
+  }
+
+  /* 交互动画里的标签在手机上放大 */
+  .vp-doc .vis-controls button,
+  .vp-doc .vis-controls label,
+  .vp-doc .vis-desc,
+  .vp-doc .vis-cell {
+    font-size: 14px;
+  }
+  .vp-doc .vis-node,
+  .vp-doc .vis-tag,
+  .vp-doc .vis-line,
+  .vp-doc .vis-counter {
+    font-size: 13px;
+  }
+}
