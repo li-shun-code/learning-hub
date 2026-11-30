@@ -61,6 +61,14 @@ export default withMermaid(defineConfig({
     },
   },
 
+  // Teek 主题作为第三方包引入时，VitePress 的 dist 内部导入没有写扩展名，
+  // Node 原生 ESM 无法解析。让它走 Vite 打包（noExternal）即可正常构建。
+  vite: {
+    ssr: {
+      noExternal: ['vitepress-theme-teek'],
+    },
+  },
+
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
     logo: '/logo.svg',
@@ -248,6 +256,56 @@ export default withMermaid(defineConfig({
     docFooter: {
       prev: '上一篇',
       next: '下一篇',
+    },
+
+    // ---------- Teek 主题配置 ----------
+    // 本站在手机上阅读为主，这里的重点是正文排版与读者可控的布局切换，
+    // 博客向的功能（评论、友链、文章列表、打赏等）一律关闭。
+    teekTheme: true,
+    // 保留 VitePress 原生首页风格，不启用 Teek 的博客首页
+    teekHome: false,
+    vpHome: true,
+    // 正文尺寸：默认档，配合下面的布局切换使用
+    themeSize: 'default',
+    // 阅读时自动把标题写进地址栏，方便分享定位
+    anchorScroll: true,
+    // 回到顶部按钮（Teek 读的是 .enabled，必须写成对象）
+    backTop: {
+      enabled: true,
+      content: 'progress',
+    },
+
+    themeEnhance: {
+      enabled: true,
+      position: 'top',
+      // 读者可自行切换布局与正文宽度；默认「原始布局」，保持阅读列宽
+      layoutSwitch: {
+        defaultMode: 'original',
+        // 正文最大宽度默认 90%，避免宽屏上一行过长
+        defaultDocMaxWidth: 90,
+      },
+      // 主题色默认跟随 VitePress 品牌色，不在移动端显示切换器
+      themeColor: {
+        disabledInMobile: true,
+      },
+      spotlight: {
+        // 聚光灯会压暗非当前段落，长时间阅读容易疲劳，默认关闭
+        defaultValue: false,
+      },
+    },
+
+    // 代码块：超出 700px 自动折叠，手机上看长代码更清爽
+    codeBlock: {
+      enabled: true,
+      collapseHeight: 700,
+      langTextTransform: 'none',
+    },
+
+    // 面包屑有助于在多层章节里确认位置
+    breadcrumb: {
+      enabled: true,
+      showCurrentName: false,
+      separator: '/',
     },
   },
 }))

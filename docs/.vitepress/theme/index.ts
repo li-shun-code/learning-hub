@@ -1,11 +1,10 @@
-import DefaultTheme from 'vitepress/theme'
+import Teek from 'vitepress-theme-teek'
 import { h } from 'vue'
 
-// 自建主题：令牌 → 映射 → 排版 → 外壳 → 代码
-import './styles/theme.css'
-import './styles/prose.css'
-import './styles/shell.css'
-import './styles/code.css'
+// Teek 主题样式（基于 VitePress 默认主题扩展，保留全部默认能力）
+import 'vitepress-theme-teek/index.css'
+
+// 本站的少量补充样式：只修正 Teek 未覆盖的阅读细节
 import './custom.css'
 
 // 交互式可视化组件
@@ -29,7 +28,7 @@ import CodeRunner from './components/CodeRunner.vue'
 import TtsPlayer from './components/TtsPlayer.vue'
 
 export default {
-  extends: DefaultTheme,
+  extends: Teek,
   enhanceApp({ app }) {
     app.component('VisPlayer', VisPlayer)
     app.component('VisBinarySearch', VisBinarySearch)
@@ -51,7 +50,7 @@ export default {
     app.component('TtsPlayer', TtsPlayer)
   },
   Layout() {
-    return h(DefaultTheme.Layout, null, {
+    return h(Teek.Layout, null, {
       'layout-bottom': () => [h(AiAssistant), h(TtsPlayer)],
     })
   },

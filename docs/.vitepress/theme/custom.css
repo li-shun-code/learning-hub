@@ -1,4 +1,74 @@
-/* 交互式可视化组件通用样式 */
+/* ==========================================================
+   本站对 Teek 主题的少量补充
+   Teek 已处理绝大部分阅读体验，这里只补三件事：
+   1) 正文在手机上的字号与行高（默认 16px/1.75 偏紧）
+   2) 320px 窄屏导航栏的横向溢出
+   3) 交互式可视化组件的配色
+   ========================================================== */
+
+/* ---------- 1. 正文排版：手机上更宽松 ---------- */
+/* Teek 的正文默认 16px / 1.75。中文长文在这个行高下偏挤，
+   手机上提到 17px / 1.85，宽屏保持 17.5px，不做大幅缩放。 */
+@media (max-width: 767px) {
+  .vp-doc {
+    font-size: 17px;
+    line-height: 1.85;
+  }
+
+  .vp-doc p,
+  .vp-doc li,
+  .vp-doc blockquote > p {
+    line-height: 1.85;
+  }
+
+  /* 段落之间留出比行距更大的空隙，长文才分得开段 */
+  .vp-doc p + p {
+    margin-top: 1.1em;
+  }
+}
+
+@media (min-width: 768px) {
+  .vp-doc {
+    font-size: 17.5px;
+    line-height: 1.8;
+  }
+}
+
+/* 正文行宽：中文一行 34–40 字最易读，宽屏时限制住 */
+@media (min-width: 768px) {
+  .vp-doc {
+    max-width: 40em;
+  }
+}
+
+/* ---------- 2. 窄屏导航栏不再横向溢出 ---------- */
+/* .VPNavBar .content 的 min-width:auto 让它无法收缩，
+   320px 上会把汉堡按钮挤出视口，整页出现横向滚动。 */
+.VPNavBar .content,
+.VPNavBar .content-body {
+  min-width: 0;
+}
+
+/* ---------- 2b. 移动端触控目标 ---------- */
+/* 「本页目录」是手机上唯一的页内导航入口，默认只有 24px 高 */
+@media (max-width: 767px) {
+  .VPLocalNavOutlineDropdown button {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .VPSidebarItem .link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .VPSidebarItem .text {
+    font-size: 15px;
+  }
+}
+
+/* ---------- 3. 交互式可视化组件通用样式 ---------- */
 .vp-doc .vis-root {
   --vis-bg: var(--vp-c-bg-soft);
   --vis-border: var(--vp-c-divider);
