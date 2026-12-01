@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一条消息的旅程 · DeepSeek Harness Java 图解课</title>
+<style>
+  :root{
+    --ink:#0b121e;
+    --ink-2:#0f1a2b;
+    --panel:#142238;
+    --panel-2:#182a44;
+    --line:#223a5a;
+    --line-soft:#1b2e48;
+    --txt:#e4edf7;
+    --muted:#8ea4c0;
+    --dim:#5c7595;
+    --amber:#e8b04b;
+    --amber-soft:rgba(232,176,75,.14);
+    --cyan:#52c7db;
+    --green:#5fbf92;
+    --violet:#9b8cf0;
+    --red:#e0746b;
+    --mono:'JetBrains Mono','Cascadia Code','SFMono-Regular',Consolas,'Liberation Mono',monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    --grid:rgba(82,199,219,.045);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--ink);color:var(--txt);font-family:var(--sans);
+    line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:32px 32px;
+  }
+  a{color:inherit}
+  button{font-family:inherit}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:18px;
+    padding:12px 28px;border-bottom:1px solid var(--line);
+    background:rgba(11,18,30,.86);backdrop-filter:blur(14px);
+  }
+  .brand{display:flex;align-items:center;gap:11px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+  .brand svg{flex:none}
+  .brand small{display:block;font:400 10px/1.3 var(--mono);color:var(--dim);letter-spacing:.08em}
+  .topbar .spacer{flex:1}
+  .progress-wrap{display:flex;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
+  .track{width:132px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+  .track > i{display:block;height:100%;width:0;background:var(--amber);transition:width .45s cubic-bezier(.2,.7,.3,1)}
+  .ghost-btn{
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    padding:6px 12px;border-radius:7px;cursor:pointer;font-size:12px;transition:.2s;
+  }
+  .ghost-btn:hover{border-color:var(--amber);color:var(--amber)}
+
+  /* ---------- hero ---------- */
+  .hero{max-width:1240px;margin:0 auto;padding:58px 28px 26px}
+  .eyebrow-line{display:flex;align-items:center;gap:12px;color:var(--cyan);font:500 12px var(--mono);letter-spacing:.14em}
+  .eyebrow-line::before{content:"";width:26px;height:1px;background:var(--cyan)}
+  h1{font-size:clamp(34px,5.6vw,64px);line-height:1.08;margin:16px 0 14px;letter-spacing:-.035em;font-weight:700}
+  h1 em{font-style:normal;color:var(--amber)}
+  .lede{max-width:660px;color:var(--muted);font-size:16px;margin:0 0 34px}
+  .lede b{color:var(--txt);font-weight:600}
+
+  /* pipeline */
+  .rig{
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:linear-gradient(180deg,var(--ink-2),#0d1728);
+    box-shadow:0 24px 70px rgba(0,0,0,.42);
+  }
+  .rig-head{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line-soft);font:500 11px var(--mono);color:var(--dim)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+  .dot.live{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+  .rig-head .spacer{flex:1}
+  .send{
+    border:1px solid var(--amber);background:var(--amber-soft);color:var(--amber);
+    padding:7px 16px;border-radius:7px;cursor:pointer;font:600 12px var(--mono);
+    letter-spacing:.03em;transition:.2s;
+  }
+  .send:hover{background:var(--amber);color:var(--ink)}
+  .send:disabled{opacity:.5;cursor:default}
+
+  .flow{display:flex;align-items:stretch;padding:30px 22px;gap:0;overflow-x:auto}
+  .stage{
+    position:relative;flex:1;min-width:126px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel);padding:16px 14px;cursor:pointer;transition:border-color .3s,background .3s,transform .3s;
+  }
+  .stage:hover{border-color:var(--cyan);transform:translateY(-3px)}
+  .stage .num{font:500 10px var(--mono);color:var(--dim)}
+  .stage .glyph{height:34px;display:flex;align-items:center;margin:6px 0 10px}
+  .stage .glyph svg{width:32px;height:32px}
+  .stage .name{font-weight:650;font-size:14px;line-height:1.3}
+  .stage .sub{font:400 10px/1.5 var(--mono);color:var(--muted);margin-top:5px;min-height:30px}
+  .stage.on{border-color:var(--amber);background:var(--amber-soft);box-shadow:0 0 0 1px var(--amber) inset}
+  .stage.on .num{color:var(--amber)}
+  .wire{flex:0 0 26px;position:relative;display:flex;align-items:center;justify-content:center}
+  .wire::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+  .wire i{
+    position:absolute;top:50%;left:-4px;width:7px;height:7px;border-radius:50%;
+    transform:translateY(-50%);background:transparent;z-index:2;
+  }
+  .wire.hot i{background:var(--amber);box-shadow:0 0 12px 3px rgba(232,176,75,.55);animation:travel .55s ease-in-out infinite}
+  @keyframes travel{0%{left:-2px}100%{left:20px}}
+
+  .console{
+    border-top:1px solid var(--line-soft);background:#09111d;padding:14px 18px 18px;
+    font:400 11.5px/1.75 var(--mono);color:var(--muted);height:196px;overflow:auto;
+  }
+  .console .ln{opacity:0;animation:appear .25s forwards;white-space:pre-wrap}
+  .console .t{color:var(--dim)}
+  .console .ok{color:var(--green)}
+  .console .hl{color:var(--amber)}
+  .console .cy{color:var(--cyan)}
+  .console .er{color:var(--red)}
+  .console .cursor{display:inline-block;width:7px;height:13px;background:var(--amber);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+  @keyframes appear{to{opacity:1}}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ---------- chapters ---------- */
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+  .section-head{display:flex;align-items:baseline;gap:16px;margin:64px 0 22px}
+  .section-head h2{font-size:26px;letter-spacing:-.02em;margin:0;font-weight:680}
+  .section-head span{font:400 12px var(--mono);color:var(--dim)}
+  .tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:26px}
+  .tab{
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:.2s;
+  }
+  .tab:hover{border-color:var(--cyan);color:var(--txt)}
+  .tab.active{background:var(--cyan);border-color:var(--cyan);color:#06121a;font-weight:650}
+  .tab .c{font:500 10px var(--mono);opacity:.7;margin-left:6px}
+
+  /* ---------- lesson grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(288px,1fr));gap:14px}
+  .lesson{
+    position:relative;border:1px solid var(--line);border-radius:12px;background:var(--ink-2);
+    padding:18px;cursor:pointer;transition:border-color .2s,transform .2s,background .2s;overflow:hidden;
+  }
+  .lesson:hover{border-color:var(--amber);transform:translateY(-3px);background:var(--panel)}
+  .lesson::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;box-shadow:0 0 0 0 var(--amber);transition:box-shadow .2s}
+  .lesson:hover::after{box-shadow:0 0 0 1px var(--amber)}
+  .lesson .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .lesson .n{font:600 11px var(--mono);color:var(--amber);letter-spacing:.06em}
+  .lesson .chapter{font:400 10px var(--mono);color:var(--dim);margin-left:auto}
+  .lesson .diagram{height:96px;border-radius:8px;background:#0c1626;border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:14px}
+  .lesson .diagram svg{width:100%;height:100%}
+  .lesson h3{font-size:15px;margin:0 0 6px;font-weight:650;line-height:1.35}
+  .lesson p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.55}
+  .lesson .foot{display:flex;align-items:center;gap:8px;margin-top:14px;font:400 10px var(--mono);color:var(--dim)}
+  .lesson .chk{
+    margin-left:auto;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:transparent;font-size:11px;transition:.2s;
+  }
+  .lesson.done{border-color:rgba(95,191,146,.5)}
+  .lesson.done .chk{background:var(--green);border-color:var(--green);color:#06121a}
+
+  /* ---------- drawer ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(4,8,14,.7);opacity:0;pointer-events:none;transition:.25s;z-index:60;backdrop-filter:blur(2px)}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);z-index:61;
+    background:var(--ink-2);border-left:1px solid var(--line);
+    transform:translateX(102%);transition:transform .32s cubic-bezier(.2,.7,.3,1);
+    overflow-y:auto;box-shadow:-24px 0 70px rgba(0,0,0,.5);
+  }
+  .drawer.show{transform:none}
+  .drawer-in{padding:30px 32px 56px}
+  .drawer .close{position:absolute;top:20px;right:22px;border:1px solid var(--line);background:transparent;color:var(--muted);width:32px;height:32px;border-radius:7px;cursor:pointer;font-size:17px}
+  .drawer .close:hover{border-color:var(--amber);color:var(--amber)}
+  .drawer .kicker{font:500 11px var(--mono);color:var(--amber);letter-spacing:.12em}
+  .drawer h2{font-size:27px;line-height:1.25;margin:12px 0 18px;letter-spacing:-.02em}
+  .drawer .bigdiag{height:170px;border:1px solid var(--line);border-radius:10px;background:#0c1626;display:flex;align-items:center;justify-content:center;margin-bottom:26px;overflow:hidden}
+  .drawer .bigdiag svg{width:100%;height:100%}
+  .blk{margin-bottom:24px}
+  .blk h4{font:600 10px var(--mono);letter-spacing:.14em;color:var(--cyan);margin:0 0 10px}
+  .blk ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
+  .blk li{margin-bottom:6px}
+  .blk li b{color:var(--txt);font-weight:600}
+  .src{font:400 11.5px/1.7 var(--mono);color:var(--muted);background:#0c1626;border:1px solid var(--line-soft);border-radius:8px;padding:12px 14px;white-space:pre-wrap;word-break:break-all}
+  .src b{color:var(--amber);font-weight:500}
+  .src .path{color:var(--cyan)}
+  .mark{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid var(--green);background:rgba(95,191,146,.1);
+    color:var(--green);padding:8px 15px;border-radius:8px;cursor:pointer;font:600 12px var(--mono);
+  }
+  .mark:hover{background:var(--green);color:#06121a}
+  .mark.doneit{border-color:var(--dim);color:var(--dim);background:transparent}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0 46px;color:var(--dim);font:400 11px var(--mono);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  footer .spacer{flex:1}
+
+  @media (max-width:760px){
+    .topbar{padding:10px 16px}
+    .hero{padding:38px 18px 20px}
+    .wrap{padding:0 18px}
+    .flow{padding:22px 14px}
+    .stage{min-width:140px}
+    .drawer-in{padding:26px 20px 50px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8b04b" stroke-width="1.6">
+      <circle cx="4" cy="12" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="20" cy="18" r="2"/>
+      <path d="M6 12h6l3-6h3M12 12l3 6h3"/>
+    </svg>
+    <div>一条消息的旅程<small>HARNESS JAVA · COURSE MAP</small></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="progress-wrap"><span>进度</span><div class="track"><i id="bar"></i></div><span id="pct">0 / 18</span></div>
+  <button class="ghost-btn" id="reset">重置进度</button>
+</header>
+
+<section class="hero">
+  <div class="eyebrow-line">INTERACTIVE SCHEMATIC</div>
+  <h1>按下发送，看一条消息<br>如何<em>穿过整个系统</em></h1>
+  <p class="lede">这不是一份文档目录，而是一张<b>原理图</b>。整门课围绕一条消息展开——它从浏览器出发，经过分诊、推理、调用工具、写入事件日志，最后变成屏幕上的回答。点任意节点，进入对应章节的图解。</p>
+
+  <div class="rig">
+    <div class="rig-head">
+      <span class="dot" id="led"></span><span>LIVE TRACE · api/agent/message</span>
+      <span class="spacer"></span>
+      <button class="send" id="send">▶ 发送一条消息</button>
+    </div>
+    <div class="flow" id="flow"></div>
+    <div class="console" id="console"><span class="cursor"></span></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="section-head"><h2>课程地图</h2><span>18 节 · 6 章 · 点击任意节点展开图解</span></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <span>DEEPSEEK HARNESS JAVA · v0.1.7</span>
+    <span>源码行号来自当前工作区实测</span>
+    <div class="spacer"></div>
+    <a href="../README.md" style="color:var(--cyan)">文字版教程 ↗</a>
+  </footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"><div class="drawer-in" id="drawerIn"></div></aside>
+
+<script>
+/* ============ SVG 图解工具 ============ */
+const DEF = `<defs>
+  <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+    <path d="M0 0 L7 3.5 L0 7 z" fill="#52c7db"/></marker>
+  <marker id="ara" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+    <path d="M0 0 L7 3.5 L0 7 z" fill="#e8b04b"/></marker>
+</defs>`;
+const svg = (w,h,inner)=>`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono,Consolas,monospace">${DEF}${inner}</svg>`;
+const box=(x,y,w,h,t,hi=false,col='#52c7db')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${hi?'#3a2f18':'#16243a'}" stroke="${hi?'#e8b04b':col}" stroke-width="1.2"/><text x="${x+w/2}" y="${y+h/2+3.5}" fill="${hi?'#f3cd82':'#dbe8f5'}" font-size="10" text-anchor="middle">${t}</text>`;
+const arr=(x1,y1,x2,y2,amber=false)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${amber?'#e8b04b':'#52c7db'}" stroke-width="1.3" marker-end="url(#${amber?'ara':'ar'})"/>`;
+const txt=(x,y,t,c='#8ea4c0',s=9)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}">${t}</text>`;
+
+const DAG = {
+  http:()=>svg(260,96,
+    box(8,34,64,30,'你的代码',true)+arr(74,49,116,49)+
+    box(118,28,52,42,'HTTP\nPOST',false,'#9b8cf0')+arr(172,49,208,49)+
+    box(210,34,44,30,'模型',false)+
+    txt(10,20,'messages[]', '#e8b04b')+txt(126,20,'/v1/chat', '#9b8cf0')+
+    arr(230,80,30,80,true)+txt(96,92,'← JSON：content / finish_reason','#e8b04b',8)),
+  loop:()=>svg(260,96,
+    box(6,36,56,28,'模型',true)+arr(64,42,112,30)+box(114,12,58,28,'tool_calls')+
+    arr(174,26,232,42)+box(196,56,56,28,'你执行')+
+    arr(196,70,150,84,true)+box(88,70,58,22,'role=tool',true)+arr(64,66,40,58,true)+
+    txt(8,18,'① 要工具','#e8b04b',8)+txt(120,92,'② 回填结果','#e8b04b',8)+txt(200,48,'③ 再发','#52c7db',8)),
+  layers:()=>svg(260,96,
+    box(60,6,140,18,'app  (Boot 启动)')+
+    box(60,26,140,18,'trigger  33 个 Controller')+
+    box(60,46,140,18,'case  用例编排 / 策略树',true)+
+    box(60,66,140,18,'domain → types  (核心)')+
+    txt(8,18,'infra ↷','#9b8cf0',8)+txt(208,58,'依赖','#5c7595',8)+arr(206,40,206,64,true)+
+    txt(8,80,'单向分层','#5c7595',8)),
+  req:()=>svg(260,96,
+    box(6,32,58,32,'浏览器')+arr(66,48,110,48,true)+
+    box(112,22,60,52,'Agent\nService',true)+arr(174,48,214,48)+
+    box(216,32,40,32,'LLM')+
+    txt(8,20,'POST /api/agent/message','#e8b04b',8)+txt(112,88,'agentId = 会话','#e8b04b',8)+
+    arr(232,86,24,86,true)),
+  tree:()=>svg(260,96,
+    box(4,36,48,26,'Resolve')+arr(54,49,76,49)+
+    box(78,36,44,26,'Intent')+arr(124,49,146,49)+
+    box(148,36,44,26,'Dispatch')+arr(194,49,216,49)+
+    box(218,36,40,26,'Collect',true)+
+    txt(6,20,'返回 null → 继续   /   返回非 null → 终止','#e8b04b',8)+
+    txt(150,76,'结果 DTO','#5fbf92',8)),
+  react:()=>svg(260,96,
+    box(80,8,100,22,'turn()  每轮',true)+
+    arr(130,32,130,44)+box(76,46,108,22,'step()  每步')+
+    arr(110,70,50,84)+box(6,76,68,18,'调 LLM',false)+
+    arr(150,70,212,84)+box(190,76,64,18,'执行工具')+
+    txt(8,24,'MAX_STEPS = 50','#e8b04b',8)+txt(180,24,'循环','#52c7db',8)),
+  adapter:()=>svg(260,96,
+    box(4,34,50,28,'上层')+arr(56,48,92,48)+box(94,22,72,52,'InMemory\nRuntimePort',true)+
+    arr(168,34,206,20)+box(208,8,46,20,'deepseek')+
+    arr(168,48,206,48)+box(208,38,46,20,'openai')+
+    arr(168,62,206,76)+box(208,66,46,20,'…12 家')+
+    txt(8,20,'屏蔽协议差异','#e8b04b',8)),
+  tool:()=>svg(260,96,
+    box(4,34,46,28,'模型')+arr(52,48,86,48,true)+box(88,22,84,52,'ToolCall\nExecutor',true)+
+    arr(174,34,208,18)+box(210,8,44,20,'fs_read')+
+    arr(174,48,208,48)+box(210,38,44,20,'shell')+
+    arr(174,62,208,78)+box(210,68,44,20,'插件')+
+    txt(8,20,'698 行：找工具/校验/审批','#e8b04b',8)),
+  stream:()=>svg(260,96,
+    box(4,34,52,28,'模型 SSE')+arr(58,48,96,48,true)+
+    box(98,20,64,56,'60ms\n聚合',true)+arr(164,48,204,48)+
+    box(206,30,50,36,'浏览器')+
+    [0,1,2,3].map((i)=>txt(104+i*0.5,84,'▮','#e8b04b')).join('')+
+    txt(6,20,'reasoning / chunk / done','#e8b04b',8)+txt(100,92,'每 15s 心跳','#52c7db',8)),
+  log:()=>svg(260,96,
+    box(4,34,50,28,'每一步')+arr(56,48,92,48,true)+
+    box(94,26,72,44,'Event\nStore',true)+arr(168,48,206,48)+
+    box(208,32,46,32,'H2 / JSONL')+
+    txt(6,20,'追加写，不覆盖','#e8b04b',8)+txt(96,84,'重放 → 恢复会话','#5fbf92',8)+
+    [0,1,2].map(i=>`<rect x="100" y="${54-i*3}" width="60" height="2" fill="#e8b04b" opacity="${.3+i*.2}"/>`).join('')),
+  compress:()=>svg(260,96,
+    txt(8,22,'上下文窗口','#e8b04b')+
+    [0,1,2,3,4,5,6].map((i)=>`<rect x="${8+i*24}" y="32" width="20" height="26" rx="3" fill="${i<2?'#3a2f18':'#16243a'}" stroke="${i<2?'#e8b04b':'#223a5a'}"/>`).join('')+
+    txt(8,72,'保留：系统 + 摘要 + 最近', '#5fbf92',9)+
+    arr(196,20,196,60,true)+txt(150,22,'压缩','#e8b04b',8)),
+  state:()=>svg(260,96,
+    box(6,34,48,28,'消息')+arr(56,48,86,48,true)+box(88,20,84,56,'用例编排',true)+
+    arr(174,30,208,16)+box(210,6,44,18,'审批')+
+    arr(174,48,208,48)+box(210,38,44,20,'目标')+
+    arr(174,66,208,80)+box(210,70,44,20,'待办')+
+    txt(8,20,'approvalMode 三档','#e8b04b',8)),
+  plugin:()=>svg(260,96,
+    box(96,6,68,22,'SPI 接口',true)+
+    arr(120,30,50,60)+box(6,62,72,26,'JAVA_NATIVE')+
+    arr(130,30,130,60)+box(94,62,72,26,'NODE_BRIDGE')+
+    arr(142,30,212,60)+box(192,62,62,26,'MCP')+
+    txt(8,22,'三种形态，统一注册','#e8b04b',8)),
+  archetype:()=>svg(260,96,
+    box(4,34,50,28,'mvn archetype')+arr(56,48,92,48,true)+
+    box(94,26,72,44,'生成工程',true)+arr(168,48,204,48)+
+    box(206,30,50,36,'plugin.jar')+
+    txt(8,20,'deepseek-harness-plugin-archetype','#e8b04b',7)+
+    txt(96,84,'SPI + plugin.yaml','#52c7db',8)),
+  warn:()=>svg(260,96,
+    `<path d="M18 20 L36 52 L54 20 Z" fill="#2a1c18" stroke="#e0746b"/><text x="36" y="46" fill="#e0746b" font-size="12" text-anchor="middle">!</text>`+
+    [0,1,2].map((i)=>`<rect x="70" y="${16+i*20}" width="180" height="12" rx="3" fill="#16243a" stroke="#223a5a"/><rect x="74" y="${20+i*20}" width="${110-i*18}" height="4" rx="2" fill="#e0746b" opacity=".7"/>`).join('')+
+    txt(70,86,'6 个已确认陷阱','#e0746b',8)),
+  test:()=>svg(260,96,
+    box(4,34,50,28,'ArchUnit')+arr(56,48,92,48,true)+box(94,20,72,56,'5 个架构\n守卫',true)+
+    [0,1,2,3,4].map(i=>arr(168,28+i*10,208,28+i*10)).join('')+
+    [0,1,2,3,4].map(i=>`<rect x="210" y="${22+i*10}" width="44" height="8" rx="2" fill="#16243a" stroke="#5fbf92"/>`).join('')+
+    txt(6,20,'依赖方向强制','#e8b04b',8))
+};
+
+/* ============ 课程数据 ============ */
+const CHAPTERS = [
+  {id:1,name:'通用地基',desc:'两个独立小程序，不碰项目'},
+  {id:2,name:'跑起来',desc:'构建、启动、发第一条消息'},
+  {id:3,name:'主链路',desc:'策略树 · ReAct · LLM · 工具 · SSE'},
+  {id:4,name:'记忆与状态',desc:'事件溯源 · 压缩 · 审批'},
+  {id:5,name:'扩展',desc:'工具 · 插件 · archetype'},
+  {id:6,name:'收尾',desc:'陷阱清单 · 架构测试'}
+];
+const LESSONS = [
+  {n:'01',ch:1,diag:'http',title:'一次 LLM 调用发生了什么',desc:'其实就是一次 HTTP POST：拼 messages、发请求、解析 JSON。',
+   concepts:['模型<b>没有记忆</b>，多轮对话靠全量重发 messages','<code>finish_reason</code> 决定循环继续还是结束：<code>stop</code>/<code>length</code>/<code>tool_calls</code>','<code>reasoning_content</code> 是独立字段，也计入 completion token','Windows 中文输出三连坑：<code>chcp 65001</code> + 双 <code>-D</code> 编码参数 + 写文件再读'],
+   src:'配套程序：<span class="path">code/LlmCallDemo.java</span>（130 行，零依赖）\n项目对应：<span class="path">DeepSeekAdapter.serializeRequest()</span> <b>:346</b>\n配置兜底：<span class="path">HarnessApplicationConfig.java:130</span>',
+   cmd:'$env:LLM_API_KEY="sk-你的key"\njava LlmCallDemo.java',
+   practice:'把 max_tokens 从 600 改成 50，亲眼看到 finish 变成 length。'},
+  {n:'02',ch:1,diag:'loop',title:'从一问一答到会用工具的循环',desc:'模型不执行工具，它只写“我要调 X、参数是 Y”。执行的是你的代码。',
+   concepts:['三步协议：请求带 <code>tools</code> → 响应 <code>tool_calls</code> → 回填 <code>role=tool</code>','回填 assistant 那条“要调工具”的消息<b>不能省</b>，否则模型失忆','一轮可能返回多个工具调用，<b>每个都要回填</b>','ReAct = while(要工具){执行→回填→重发}，直到 stop'],
+   src:'配套程序：<span class="path">code/ToolCallDemo.java</span>（348 行，零依赖）\n项目对应：<span class="path">ReactLoopAgent.java</span>（994 行，核心循环约 55 行）',
+   cmd:'java ToolCallDemo.java\n# 实测：第 1 轮模型一口气要了 get_weather + fs_read 两个工具',
+   practice:'给 demo 加第三个工具 now；再故意删掉回填代码，看模型下一轮的反应。'},
+  {n:'03',ch:2,diag:'layers',title:'构建与启动 H2 standalone',desc:'一条命令构建 10 个模块，用 H2 把服务跑起来——不需要 MySQL。',
+   concepts:['7 个业务模块严格单向分层：<code>types → api → domain → case → trigger → app</code>','根 pom <code>&lt;skipTests&gt;true&lt;/skipTests&gt;</code>，要跑测试得显式 <code>-DskipTests=false</code>','<code>standalone</code> profile = H2 文件库 + 零外部依赖；产物名<b>没有版本号</b>','启动日志 10 阶段；插件加载失败只 WARN 不阻断启动'],
+   src:'入口：<span class="path">app/.../Application.java</span>\n建表：<span class="path">app/src/main/resources/schema.sql</span>（19 张表，自动执行）\n陷阱：根 <span class="path">pom.xml:35</span>',
+   cmd:'mvn -B -DskipTests package\njava -jar deepseek-harness-java-app\\target\\deepseek-harness-java-app.jar `\n  --spring.profiles.active=standalone --server.port=8091',
+   practice:'起两个实例指向同一数据目录，复现 H2 文件锁，再用独立目录 + 引号解决。'},
+  {n:'04',ch:2,diag:'req',title:'接上模型发第一条消息',desc:'POST /api/agent/message，两个必填参数，理解 agentId 就是会话。',
+   concepts:['<b>同一个 agentId = 同一个会话 = 同一份记忆</b>，跨请求持久化','<code>status</code> 是 Agent 状态（idle/running/not-found），<b>不是本轮结果</b>','连续两次发消息：messages 从 2 条变 4 条，sessionId 不变 → 记忆生效','user 消息可能被注入“请先使用可用工具”前缀，是设计行为'],
+   src:'入口：<span class="path">AgentController.java</span>（48 行，4 个端点）\n用例：<span class="path">AgentUseCase.java</span>（98 行）\n状态枚举：<span class="path">AgentStatus.java</span>（仅 IDLE / RUNNING）',
+   cmd:'$json = \'{"agentId":"tutorial-agent","message":"你好","channelCode":"web"}\'\n[IO.File]::WriteAllText("$PWD\\r.json",$json,[Text.UTF8Encoding]::new($false))\ncurl.exe -s -X POST "http://127.0.0.1:8091/api/agent/message" --data-binary "@r.json"',
+   practice:'同一 agentId 连发三轮，看 messages 数量 2→4→6；再换新 agentId 体验记忆隔离。'},
+  {n:'05',ch:2,diag:'req',title:'无 key 也能验证的路径',desc:'给服务体检：确认 HTTP 层、领域层健康，再亲手看 LLM 怎么失败。',
+   concepts:['服务三层：HTTP 层 / 领域层 / LLM 层；前两层不依赖 key','5 个体检端点：health、status、settings/models、plugins、approvals/pending','<b>四层假象</b>：HTTP 200 + code 00000 + error null + status idle','唯一真相在 messages 最后一条：<code>⚠️ LLM 调用失败</code>；错误被降级成对话消息'],
+   src:'配置兜底：<span class="path">HarnessApplicationConfig.java:130</span>（配置→LLM_API_KEY→DEEPSEEK_API_KEY→sk-local）\n错误降级：<span class="path">ReactLoopAgent.java:696-712</span>（FinishReason.Error 分支）',
+   cmd:'curl.exe http://127.0.0.1:8093/actuator/health\ncurl.exe http://127.0.0.1:8093/api/agent/x/status\ncurl.exe http://127.0.0.1:8093/api/harness/settings/models',
+   practice:'把 baseUrl 指向不通的端口发消息，在响应里找那唯一的真相，再到日志里找三层错误。'},
+  {n:'06',ch:3,diag:'tree',title:'为什么消息不直接进 Agent',desc:'四节点策略树先给消息分诊：Resolve → Intent → Dispatch → Collect。',
+   concepts:['策略树心脏只有 8 行：<code>doApply()</code> 返回 null 就继续，非 null 就终止','Resolve：检查状态 / 从事件日志恢复会话；流式消息遇到 RUNNING 会拒绝','Intent：<b>正则分类，不是模型</b>。“请记住”因“请”字命中 TASK_VERBS 被误判为任务','Dispatch：按意图改写消息 + 处理 @插件提及；Collect：等执行完成，整理 messages 返回'],
+   src:'<span class="path">AgentResolveNode.java</span>（179 行）\n<span class="path">AgentIntentNode.java</span>（137 行，正则在 <b>:52-54</b>）\n<span class="path">AgentDispatchNode.java</span>（200 行，<b>:136-147</b>）\n<span class="path">AgentCollectNode.java</span>（215 行，<b>:115</b> 返回结果）\n<span class="path">AbstractStrategyRouter.java</span>（8 行核心）',
+   cmd:'# 意图只有 4 种：CHAT / CODE_QUESTION / TASK_EXECUTION / CLARIFICATION\n# 没有 GREETING / EXPLANATION 枚举',
+   practice:'发一句含“请”的闲聊，看响应里 user 消息被改写成什么；再发一句不含动词的，对比差异。'},
+  {n:'07',ch:3,diag:'react',title:'ReAct 循环真身',desc:'第 2 节手写循环的工业版：turn → step，带步数上限与错误降级。',
+   concepts:['<code>turn()</code> 是回合，<code>step()</code> 是单步；每步调一次 LLM','<code>MAX_STEPS_PER_TURN = 50</code>；MaxTokens 连续续写最多 4 次','终止信号 <code>TurnEndReason.Completed</code>：过滤出 ToolCallBlock，空则结束','模型调用失败不抛异常，而是走错误分支降级成一条 assistant 消息'],
+   src:'<span class="path">ReactLoopAgent.java</span>（994 行）\nturn() <b>:389</b> · step() <b>:538</b> · 错误降级 <b>:696-712</b>\nMAX_STEPS <b>:399</b> · 续写上限 <b>:400</b>',
+   cmd:'# 观察日志：[step] Turn#1 Step#1 … → [turn] … 队列已空，自然结束',
+   practice:'对照第 2 节你的 348 行，在 ReactLoopAgent 里找出“循环上限”“终止判断”“结果回填”各对应哪几行。'},
+  {n:'08',ch:3,diag:'adapter',title:'模型怎么被调用',desc:'12 家 provider 的差异被一层适配器挡住，上层完全无感。',
+   concepts:['<code>InMemoryLlmRuntimePort</code> 注册 12 个 provider：deepseek/openai/ollama/gemini/anthropic…','<code>stream()</code> 返回 <code>Flow.Publisher&lt;StreamChunk&gt;</code>，逐块翻译 SSE','非流式走 <code>doNonStreamFallback()</code>；超时、错误码统一映射','<b>实测发现的 bug</b>：增量帧空 name 覆盖首帧工具名 → 流式+工具调用必崩（已修 1 行）'],
+   src:'<span class="path">DeepSeekAdapter.java</span>（843 行）\nstream() <b>:161</b> · doStream() <b>:181</b> · serializeRequest() <b>:346</b>\ntranslateSse() <b>:604</b> · mapFinishReason() <b>:759</b>',
+   cmd:'# 本次实测：hy4flash / minimax / kimi / deepseek-v4 / glm 五个模型全部复现该 bug',
+   practice:'读 translateSse() 的工具名处理，说明为什么“后续帧为空字符串”会覆盖首帧真实名字。'},
+  {n:'09',ch:3,diag:'tool',title:'工具怎么被找到并执行',desc:'ToolCallExecutor 是工具枢纽：找工具、校验参数、过审批、执行、回填。',
+   concepts:['<code>ToolCallExecutor.java</code>（698 行）：解析参数 → 校验 → 审批 → 执行 → 结果','内置工具 16 族：fs / shell / web / lsp / goal / mcp / plugin / schedule…','工具说明书动态收集：<code>resolveToolSchemas()</code>（内置 + 插件 + MCP）','写一个工具最简单模板：<code>FsReadTool.java</code>（141 行，6 个方法）'],
+   src:'<span class="path">domain/tool/service/ToolCallExecutor.java</span>（698 行）\n模板 <span class="path">domain/tool/fs/FsReadTool.java</span>（141 行）\nReactLoopAgent.resolveToolSchemas() <b>:938</b>',
+   cmd:'# FsReadTool 的 6 个方法：name / description / parameters\n# outputSchema / execute / isConcurrencySafe',
+   practice:'读 FsReadTool.parameters()，照着写一个只返回当前时间的工具骨架（不改核心类）。'},
+  {n:'10',ch:3,diag:'stream',title:'流式怎么推回浏览器',desc:'SSE：60ms 增量聚合 + 15s 心跳 + done 瘦身，把推理和正文分事件推。',
+   concepts:['端点 <code>POST /api/agent/stream</code>，<code>SseEmitter</code> 超时设为 0（前端看门狗兜底）','<b>60ms 聚合</b>：每 token 推一次会让前端逐帧重渲染闪烁','事件名：<code>meta / reasoning / chunk / step_break / tool_result / finish / done</code>','实测序列：meta → reasoning×22 → chunk×4 → finish → done；done 只含本回合消息 + messageCount'],
+   src:'<span class="path">AgentStreamApi.java</span>（272 行）\nSSE_TIMEOUT_MS=0 <b>:38</b> · 心跳 15s <b>:39</b> · 60ms 聚合 <b>:~120</b>\n事件映射 sendToolCall() / sendError()',
+   cmd:'curl.exe -s -N -X POST "http://127.0.0.1:8091/api/agent/stream" `\n  -H "Content-Type: application/json" --data-binary "@req.json" > sse.txt\n# -N 必须加，否则缓冲',
+   practice:'抓一份完整 SSE 报文，数出 reasoning / chunk / done 各多少事件，对照日志里的步数。'},
+  {n:'11',ch:4,diag:'log',title:'会话记忆与事件溯源',desc:'每一步都追加写入事件日志，会话靠“重放事件”恢复。',
+   concepts:['核心表 <code>harness_session_event_log</code>，SQL 初始化自动建（`sql.init.mode=always`）','两种存储：<code>JdbcSessionEventStore</code>（645 行）/ <code>JsonlSessionEventStore</code>（719 行）','事件类型：UserMessage / AssistantMessage / ToolCall / ToolResult → 组装成 messages','ToolCall 与 ToolResult 靠 <code>callId</code> 配对；result 超 8192 字符截断'],
+   src:'建表：<span class="path">app/src/main/resources/schema.sql</span>（272 行）\n<span class="path">JdbcSessionEventStore.java</span>（645 行）\n<span class="path">JsonlSessionEventStore.java</span>（719 行）\nAgentCollectNode 组装 <b>:47-115</b>',
+   cmd:'# 同一 agentId 重启服务后仍能问出“我最喜欢的颜色”\n# = ResolveNode 从事件日志恢复会话',
+   practice:'发两轮消息后去 H2 里查 harness_session_event_log，数出写了几类事件。'},
+  {n:'12',ch:4,diag:'compress',title:'上下文窗口与压缩',desc:'历史全量重发会撑爆窗口，所以要压缩：保留系统 + 摘要 + 最近。',
+   concepts:['第 1 节埋的伏笔：每轮全量重发 → 长对话越来越贵','<code>runCompaction()</code>（:514）负责压缩；<code>truncateToBudget()</code>（:889）按预算截断','<code>estimateTokens()</code> 估算 token，<code>headerChanged()</code> 判断摘要是否变化','MaxTokens 撞上限时最多续写 4 次，而不是无限循环'],
+   src:'<span class="path">ReactLoopAgent.java</span>\nrunCompaction() <b>:514</b> · estimateTokens() <b>:859</b>\ntruncateToBudget() <b>:889</b> · MAX_TOKEN_CONTINUATIONS <b>:400</b>',
+   cmd:'# 配置上下文窗口：HarnessApplicationConfig.java:132 context-window=128000',
+   practice:'计算：若每轮历史 500 token，连续 20 轮后第 21 轮要重发多少 token？（答案在正文）'},
+  {n:'13',ch:4,diag:'state',title:'任务、审批、目标与待办',desc:'Agent 不只是问答：还有审批门、目标追踪、任务队列。',
+   concepts:['<code>approvalMode</code> 三档：<code>REQUEST_APPROVAL / AUTO_APPROVE / FULL_OPEN</code>','<code>reasoningEffort</code>：<code>low / medium / high</code>','<code>RuntimeApprovalGate</code> / <code>MatrixRuntimeApprovalGate</code> 决定工具能否执行','待审批端点 <code>/api/harness/approvals/pending</code>（无待办时返回空数组）'],
+   src:'请求 DTO：<span class="path">AgentMessageRequestDTO.java</span>（40 行，9 字段）\n<span class="path">RuntimeApprovalGate.java</span> / <span class="path">MatrixRuntimeApprovalGate.java</span>\n<span class="path">domain/tool/goal</span> / <span class="path">domain/tool/jobs</span>',
+   cmd:'{"agentId":"a","message":"删掉 /tmp/x","approvalMode":"REQUEST_APPROVAL"}',
+   practice:'用 FULL_OPEN 和 REQUEST_APPROVAL 各发一次危险操作，对比是否产生待审批项。'},
+  {n:'14',ch:5,diag:'plugin',title:'加一个自己的工具',desc:'照着 FsReadTool 的模板，写一个实现 ToolDefinition 的类。',
+   concepts:['实现 <code>ToolDefinition</code> 的 6 个方法：<code>name / description / parameters / outputSchema / execute / isConcurrencySafe</code>','<code>parameters()</code> 返回标准 JSON Schema：type / properties / required','<code>execute()</code> 自己解析参数、自己校验，失败用 <code>ToolExecutionResult.fail(...,code)</code>','工具注册走 SPI 或插件扫描，不碰核心循环代码'],
+   src:'模板：<span class="path">FsReadTool.java</span>（141 行）\n接口：<span class="path">domain/tool/model/ToolDefinition</span>\nSPI：<span class="path">types/.../spi/JavaHarnessPlugin</span>',
+   cmd:'# 新增独立文件，不改 ReactLoopAgent / ToolCallExecutor\n# 重启后 resolveToolSchemas() 自动收集到新工具',
+   practice:'写一个 now 工具（返回 RFC3339 时间），重启服务后发消息“现在几点”，看模型是否调用它。'},
+  {n:'15',ch:5,diag:'plugin',title:'插件的三种形态',desc:'JAVA_NATIVE / NODE_BRIDGE / MCP，统一注册进同一张工具表。',
+   concepts:['<code>JAVA_NATIVE</code>：签入 jar + SPI 文件 + plugin.yaml；本项目自带 sample-tools','<code>NODE_BRIDGE</code>：Node.js 桥接（dsh-demo-plugin，无 Node 会等 60s 超时）','<code>MCP</code>：外部 MCP server 工具，<code>McpBootstrapConfig</code> 启动时注册','预设插件配置在 <code>harness.yml:89-106</code>；加载失败只 WARN 不阻断'],
+   src:'配置：<span class="path">app/src/main/resources/harness.yml:89-106</span>\n<span class="path">PresetPluginLoader.java</span>（164 行，<b>:run()</b> catch 所有异常）\n<span class="path">PluginArtifactInstallerPort.java:80-92</span>',
+   cmd:'curl.exe http://127.0.0.1:8091/api/harness/plugins\n# 注意：DB 状态 ACTIVE 与启动日志 skipped 可能不一致（0.1.7 现状）',
+   practice:'对比 /api/harness/plugins 的返回和启动日志，找出状态不一致的插件。'},
+  {n:'16',ch:5,diag:'archetype',title:'用 archetype 生成插件工程',desc:'一条 mvn 命令生成带 SPI、plugin.yaml 的插件骨架。',
+   concepts:['模块 <code>deepseek-harness-plugin-archetype</code> 参与构建（在 Reactor 列表里）','生成的项目自带 SPI 描述符与 plugin.yaml，可直接打包成 jar','<b>陷阱</b>：<code>plugins/example-java-plugin</code> 不在父 POM modules 列表，<b>永不参与构建</b>','<b>陷阱</b>：sample-tools jar 里残留 <code>cn.walioffice.plugin.sample</code> 包名'],
+   src:'<span class="path">plugins/deepseek-harness-plugin-archetype/</span>\n反例：<span class="path">plugins/example-java-plugin/</span>（不在 <modules>）\n<span class="path">plugins/sample-tools-plugin/</span>（walioffice 残留）',
+   cmd:'# 构建日志里 archetype 是第 10 个模块\n# example-java-plugin 不在 Reactor 列表 → 永远不会被构建',
+   practice:'检查 jar 内 META-INF/services/...JavaHarnessPlugin 的内容，确认 SPI 类名是否正确。'},
+  {n:'17',ch:6,diag:'warn',title:'新手陷阱清单',desc:'6 个已确认的坑，全部来自当前工作区实测。',
+   concepts:['① <code>pom.xml:35</code> skipTests=true → install 不跑测试','② <code>application.yml:12-14</code> 硬编码内网 MySQL + root/123456','③ example-java-plugin 不在 modules，永不构建；SPI 文件名损坏','④ sample-tools 残留 <code>cn.walioffice</code> 包名（3 个源文件）','⑤ 构建刷 “Using platform encoding (GBK actually)” 警告','⑥ <code>static/app.js</code> 212KB 手写 JS，无前端构建链'],
+   src:'<span class="path">pom.xml:35</span> · <span class="path">application.yml:12-14</span>\n<span class="path">plugins/example-java-plugin/</span>\n<span class="path">app/src/main/resources/static/app.js</span>（212KB）',
+   cmd:'mvn test "-DskipTests=false"   # 真正跑测试\n# Windows 上会红 3 处：路径正则只认 Unix / ArchUnit 分层违规 / 外部 A2A 依赖',
+   practice:'逐个复现这 6 个陷阱，在第 18 节的架构测试里看哪些被守卫覆盖。'},
+  {n:'18',ch:6,diag:'test',title:'架构测试与继续深入',desc:'5 个 ArchUnit 守卫强制依赖方向，然后你可以自己往下挖。',
+   concepts:['5 个架构测试：<code>ApiArchitectureTest</code> / <code>CaseArchitectureTest</code> / <code>TriggerArchitectureTest</code> / <code>AgentRunArchitectureTest</code> / <code>CaseOrchestrationArchitectureTest</code>','41 个测试文件 / 2,823 行；<code>java-junit</code> skill 覆盖 JUnit5 约定','继续深入：<code>docs/md/domain-course/</code>（9 章 37 模块）、<code>domain-modules-reference.md</code>（37KB）','项目规模：878 个 .java / 55,841 行；最大文件 CollaborationService.java（1235 行）'],
+   src:'测试目录：<span class="path">各模块/src/test/java/</span>\n深入阅读：<span class="path">docs/md/domain-course/README.md</span>\n领域参考：<span class="path">docs/md/domain-modules-reference.md</span>',
+   cmd:'mvn test "-DskipTests=false"\n# Windows 预期红 3 处（见第 17 节），不是你的代码问题',
+   practice:'挑一个你最感兴趣的模块（如 eventstore / tool / agent），用 domain-course 的 37 模块索引深入读一遍。'}
+];
+
+/* ============ 状态 ============ */
+const KEY='harness-course-progress';
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){}
+const save=()=>{localStorage.setItem(KEY,JSON.stringify([...done]));renderProgress()};
+function renderProgress(){
+  document.getElementById('bar').style.width=(done.size/18*100)+'%';
+  document.getElementById('pct').textContent=done.size+' / 18';
+  document.querySelectorAll('.lesson').forEach(el=>el.classList.toggle('done',done.has(el.dataset.n)));
+}
+
+/* ============ 章节 tab ============ */
+const tabsEl=document.getElementById('tabs');
+let filter=0;
+[{id:0,name:'全部',desc:''},...CHAPTERS].forEach(c=>{
+  const b=document.createElement('button');b.className='tab'+(c.id===0?' active':'');
+  b.innerHTML=c.name+(c.desc?`<span class="c">${c.id}</span>`:'');
+  b.onclick=()=>{filter=c.id;[...tabsEl.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');renderGrid()};
+  tabsEl.appendChild(b);
+});
+
+/* ============ 课程网格 ============ */
+const grid=document.getElementById('grid');
+function renderGrid(){
+  grid.innerHTML='';
+  LESSONS.filter(l=>filter===0||l.ch===filter).forEach(l=>{
+    const el=document.createElement('article');
+    el.className='lesson'+(done.has(l.n)?' done':'');
+    el.dataset.n=l.n;
+    el.innerHTML=`<div class="top"><span class="n">${l.n}</span><span class="chapter">CH ${String(l.ch).padStart(2,'0')}</span></div>
+      <div class="diagram">${DAG[l.diag]()}</div>
+      <h3>${l.title}</h3><p>${l.desc}</p>
+      <div class="foot"><span>点击展开图解 →</span><span class="chk">✓</span></div>`;
+    el.onclick=(e)=>{if(e.target.classList.contains('chk')){toggle(l.n,e);return}openDrawer(l)};
+    grid.appendChild(el);
+  });
+  renderProgress();
+}
+function toggle(n,e){
+  e.stopPropagation();
+  if(done.has(n))done.delete(n);else done.add(n);
+  save();
+}
+
+/* ============ 抽屉 ============ */
+const drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim'),drawerIn=document.getElementById('drawerIn');
+function openDrawer(l){
+  drawerIn.innerHTML=`<button class="close" id="dclose">×</button>
+    <div class="kicker">LESSON ${l.n} · CHAPTER ${String(l.ch).padStart(2,'0')}</div>
+    <h2>${l.title}</h2>
+    <div class="bigdiag">${DAG[l.diag]()}</div>
+    <div class="blk"><h4>你要记住的事</h4><ul>${l.concepts.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+    <div class="blk"><h4>源码定位</h4><div class="src">${l.src}</div></div>
+    <div class="blk"><h4>动手命令</h4><div class="src">${l.cmd}</div></div>
+    <div class="blk"><h4>练习</h4><ul><li>${l.practice}</li></ul></div>
+    <button class="mark ${done.has(l.n)?'doneit':''}" id="dmark">${done.has(l.n)?'✓ 已标记完成':'标记这一节完成'}</button>`;
+  drawer.classList.add('show');scrim.classList.add('show');document.body.style.overflow='hidden';
+  document.getElementById('dclose').onclick=closeDrawer;
+  document.getElementById('dmark').onclick=()=>{
+    if(done.has(l.n))done.delete(l.n);else done.add(l.n);save();closeDrawer();
+  };
+}
+function closeDrawer(){drawer.classList.remove('show');scrim.classList.remove('show');document.body.style.overflow=''}
+scrim.onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+
+/* ============ Hero 流水线动画 ============ */
+const STAGES=[
+  {name:'浏览器',sub:'POST /message',icon:'🌐',lesson:'04'},
+  {name:'策略树',sub:'Resolve→Intent\nDispatch→Collect',icon:'⑂',lesson:'06'},
+  {name:'ReAct 循环',sub:'turn → step\n最多 50 步',icon:'⟳',lesson:'07'},
+  {name:'LLM + 工具',sub:'12 provider\nToolCallExecutor',icon:'⚙',lesson:'08'},
+  {name:'事件日志',sub:'append-only\n重放恢复',icon:'▤',lesson:'11'},
+  {name:'回答',sub:'chunk / done\nSSE 推回',icon:'✓',lesson:'10'}
+];
+const LOGS=[
+  ['t','$ POST /api/agent/message  agentId=tutorial-agent'],
+  ['t','[Resolve] 检查 agent 状态，恢复/创建会话'],
+  ['cy','[Intent] 意图识别 = CHAT   ← 正则，不是模型'],
+  ['cy','[Dispatch] 构造用户消息并投递 inbox'],
+  ['hl','[step] Turn#1 Step#1  调用 LLM …'],
+  ['hl','[tool] fs_read 执行成功 → 3 行'],
+  ['ok','[Collect] 收集完成，共 4 条消息，status=idle'],
+  ['ok','200 OK  sessionId=fc6c2c4d…   ✓']
+];
+const flow=document.getElementById('flow');
+STAGES.forEach((s,i)=>{
+  const st=document.createElement('div');st.className='stage';st.dataset.i=i;
+  st.innerHTML=`<div class="num">0${i+1}</div><div class="glyph"><svg viewBox="0 0 32 32" width="32" height="32"><text x="16" y="24" font-size="21" text-anchor="middle" fill="#52c7db">${s.icon}</text></svg></div>
+    <div class="name">${s.name}</div><div class="sub">${s.sub.replace('\n','<br>')}</div>`;
+  st.onclick=()=>openDrawer(LESSONS.find(l=>l.n===s.lesson));
+  flow.appendChild(st);
+  if(i<STAGES.length-1){const w=document.createElement('div');w.className='wire';w.innerHTML='<i></i>';flow.appendChild(w)}
+});
+const sendBtn=document.getElementById('send'),cons=document.getElementById('console'),led=document.getElementById('led');
+let busy=false;
+function typeLog(){
+  cons.innerHTML='';const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const stages=[...flow.querySelectorAll('.stage')],wires=[...flow.querySelectorAll('.wire')];
+  stages.forEach(s=>s.classList.remove('on'));wires.forEach(w=>w.classList.remove('hot'));
+  if(reduce){
+    LOGS.forEach(([c,t])=>cons.insertAdjacentHTML('beforeend',`<div class="ln ${c}">${t}</div>`));
+    stages.forEach(s=>s.classList.add('on'));return Promise.resolve();
+  }
+  return new Promise(res=>{
+    let k=0;
+    const step=()=>{
+      if(k<LOGS.length){
+        const [c,t]=LOGS[k];
+        cons.insertAdjacentHTML('beforeend',`<div class="ln ${c}">${t}</div>`);
+        cons.scrollTop=cons.scrollHeight;
+        const idx=Math.min(Math.floor(k/1.35),stages.length-1);
+        stages[idx].classList.add('on');
+        if(wires[idx])wires[idx].classList.add('hot');
+        led.classList.add('live');
+        k++;setTimeout(step,k===3?520:300);
+      }else{
+        led.classList.remove('live');wires.forEach(w=>w.classList.remove('hot'));
+        cons.insertAdjacentHTML('beforeend','<div class="ln"><span class="cursor"></span></div>');
+        res();
+      }
+    };step();
+  });
+}
+sendBtn.onclick=async()=>{
+  if(busy)return;busy=true;sendBtn.disabled=true;sendBtn.textContent='传输中…';
+  await typeLog();
+  sendBtn.disabled=false;sendBtn.textContent='▶ 再发一条';busy=false;
+};
+
+/* ============ 重置 ============ */
+document.getElementById('reset').onclick=()=>{
+  if(!confirm('清空全部学习进度？'))return;
+  done.clear();save();
+};
+
+renderGrid();
+</script>
+</body>
+</html>

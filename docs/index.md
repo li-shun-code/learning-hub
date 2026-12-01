@@ -16,6 +16,9 @@ hero:
       text: Claude Code 实战
       link: /harness/
     - theme: alt
+      text: 一次消息的旅程
+      link: /harness-course/
+    - theme: alt
       text: 计算机网络
       link: /network/
     - theme: alt
@@ -35,6 +38,9 @@ features:
   - icon: ⚙️
     title: Claude Code 实战
     details: Harness 工程之道：记忆系统、Skills、子智能体、Hooks、MCP、Agent SDK 等工程化实践。全站悬浮学习助手可针对当前页面答疑。
+  - icon: ⚡
+    title: 一次消息的旅程
+    details: DeepSeek Harness Java 的交互式图解课：按下发送，看一条消息穿过策略树、ReAct 循环、LLM 与工具、事件日志，18 节可点击的原理图。
   - icon: 🌐
     title: 计算机网络
     details: 12 课实验驱动的计算机网络教程，从一次请求旅程到手写 HTTP 服务器。代码可在线运行，页面可朗读。

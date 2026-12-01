@@ -78,6 +78,7 @@ export default withMermaid(defineConfig({
       { text: '大模型应用开发', link: '/llm/' },
       { text: '图解数据结构与算法', link: '/dsa/' },
       { text: 'Claude Code 实战', link: '/harness/' },
+      { text: '一次消息的旅程', link: '/harness-course/' },
       { text: '计算机网络', link: '/network/' },
       { text: '逻辑学导论', link: '/logic/' },
     ],
